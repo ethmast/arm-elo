@@ -1,8 +1,16 @@
-"""Armwrestling Elo engine v1 (stdlib only).
+"""Armwrestling Elo engine v2 (stdlib only).
 
 Model
 -----
-- Separate Right / Left pools, everyone starts at 1500.
+- Separate pools per sex and arm (men Right/Left, women Right/Left),
+  plus optional per-weight-class pools for the men. Cross-sex matches
+  stay in the database but are not rated in either pool.
+- Entry rating depends on competitive level (data/athletes.csv):
+  pro 800, national 650, state 500. Shifting the start number alone
+  would be cosmetic; what matters is the spread (K, below) and the
+  headroom entry levels give future national/state-level pullers so
+  they do not enter at pro numbers. A disconnected lower-level pool
+  still needs bridge matches against rated pullers to anchor it.
 - One update per supermatch. Expected score E is the classic Elo
   expectation, interpreted as the expected *per-round* win share:
       E = 1 / (1 + 10 ** ((R_b - R_a) / 400))
@@ -13,31 +21,44 @@ Model
   after the match was decided.
 - delta = K * weight * (S - E), applied +delta / -delta (zero-sum).
   weight = 0.6 for withdrawal-shortened matches, else 1.0.
-- K is provisional-aware: 64 for a puller's first 5 rated matches in
-  the pool, 48 for the next 5, 32 thereafter. The match K is the mean
+- K is provisional-aware: 96 for a puller's first 5 rated matches in
+  the pool, 72 for the next 5, 48 thereafter. The match K is the mean
   of the two pullers' Ks so the update stays zero-sum.
+- Ranking order uses a conservative rank_score (Glicko-lite):
+  rating - 50 * max(0, 1 - matches/10). The displayed rating is
+  unchanged; the deduction only stops a thin provisional record from
+  outranking proven pullers.
 """
 import csv
 import os
 from collections import defaultdict
 
-START = 1500.0
+START = 800.0
+ENTRY_RATINGS = {"pro": 800.0, "national": 650.0, "state": 500.0}
+WEIGHT_CLASSES = ["70", "77", "85", "95", "105", "115", "115+"]
+VALID_CLASS_TAGS = set(WEIGHT_CLASSES) | {"open", ""}
 CLINCH = {"best_of_3": 2, "best_of_5": 3, "best_of_7": 4, "best_of_9": 5}
 LOSER_DEAD_WEIGHT = 0.25
 WITHDRAWAL_WEIGHT = 0.6
 PROVISIONAL_MATCHES = 10
+RANK_DEDUCTION = 50.0
 
 
 def k_factor(rated_matches):
     if rated_matches < 5:
-        return 64.0
+        return 96.0
     if rated_matches < 10:
-        return 48.0
-    return 32.0
+        return 72.0
+    return 48.0
 
 
 def expected(r_a, r_b):
     return 1.0 / (1.0 + 10.0 ** ((r_b - r_a) / 400.0))
+
+
+def rank_score(rating, matches):
+    """Conservative ordering score; provisional records are docked."""
+    return rating - RANK_DEDUCTION * max(0.0, 1.0 - matches / PROVISIONAL_MATCHES)
 
 
 def effective_rounds(score_a, score_b, fmt):
@@ -84,6 +105,41 @@ def canonical(name, aliases):
     return aliases.get(name.strip(), name.strip())
 
 
+def load_athletes(path):
+    """Return {canonical_name: {sex, entry_level, weight_class_kg, notes}}."""
+    athletes = {}
+    if path and os.path.exists(path):
+        with open(path, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                athletes[row["athlete"].strip()] = {
+                    "sex": row["sex"].strip(),
+                    "entry_level": row["entry_level"].strip(),
+                    "weight_class_kg": (row.get("weight_class_kg") or "").strip(),
+                    "notes": (row.get("notes") or "").strip(),
+                }
+    return athletes
+
+
+def sex_of(name, athletes):
+    """Pool sex for an athlete; unknown/unlisted counts as male.
+
+    That default only matters for ranking: an unclassified athlete in
+    the main (men's) component stays ranked and is flagged via
+    sex='unknown' in the output so the classification can be fixed.
+    """
+    info = (athletes or {}).get(name)
+    if info and info["sex"] == "female":
+        return "female"
+    return "male"
+
+
+def start_rating(name, athletes):
+    info = (athletes or {}).get(name)
+    if info:
+        return ENTRY_RATINGS.get(info["entry_level"], START)
+    return START
+
+
 def load_matches(path, aliases=None):
     aliases = aliases or {}
     with open(path, newline="", encoding="utf-8") as f:
@@ -94,21 +150,40 @@ def load_matches(path, aliases=None):
         r["score_a"] = int(r["score_a"])
         r["score_b"] = int(r["score_b"])
         r["dead_rounds"] = int(r["dead_rounds"])
+        r["weight_class_kg"] = (r.get("weight_class_kg") or "").strip()
     rows.sort(key=lambda r: (r["date"], r["match_id"]))
     return rows
 
 
-def components(matches):
-    """Connected components per arm over rated matches.
+def _pool_matches(matches, athletes, sex, weight_class=None):
+    """Rated matches belonging to one sex pool (optionally one class)."""
+    out = []
+    for m in matches:
+        if m["include_in_rating"] != "yes":
+            continue
+        if sex_of(m["athlete_a"], athletes) != sex:
+            continue
+        if sex_of(m["athlete_b"], athletes) != sex:
+            continue  # cross-sex match: in the DB, rated in neither pool
+        if weight_class is not None and \
+                (m.get("weight_class_kg") or "") != weight_class:
+            continue
+        out.append(m)
+    return out
+
+
+def components(matches, athletes=None, sex="male", weight_class=None):
+    """Connected components per arm over a pool's rated matches.
 
     Returns {arm: {athlete: component_id}}, component 0 = largest.
     Ratings are only comparable inside one component.
     """
+    pool = _pool_matches(matches, athletes, sex, weight_class)
     result = {}
     for arm in ("Right", "Left"):
         adj = defaultdict(set)
-        for m in matches:
-            if m["arm"] != arm or m["include_in_rating"] != "yes":
+        for m in pool:
+            if m["arm"] != arm:
                 continue
             adj[m["athlete_a"]].add(m["athlete_b"])
             adj[m["athlete_b"]].add(m["athlete_a"])
@@ -131,21 +206,33 @@ def components(matches):
     return result
 
 
-def compute_ratings(matches):
-    """Replay rated matches in date order. Returns {arm: {athlete: stats}}."""
-    comps = components(matches)
+def compute_ratings(matches, athletes=None, sex="male", weight_class=None):
+    """Replay a pool's rated matches in date order.
+
+    Returns {arm: {athlete: stats}}. Defaults to the men's open pool.
+    With weight_class set, only matches tagged that class count, so a
+    class rating is built purely from documented class matches.
+    """
+    athletes = athletes or {}
+    pool = _pool_matches(matches, athletes, sex, weight_class)
+    comps = components(matches, athletes, sex, weight_class)
     pools = {"Right": {}, "Left": {}}
 
     def entry(arm, name):
-        return pools[arm].setdefault(name, {
-            "athlete": name, "rating": START, "peak": START,
-            "matches": 0, "wins": 0, "losses": 0, "last_active": None,
-            "component": comps[arm].get(name, -1),
-        })
+        if name not in pools[arm]:
+            start = start_rating(name, athletes)
+            info = athletes.get(name, {})
+            pools[arm][name] = {
+                "athlete": name, "rating": start, "peak": start,
+                "matches": 0, "wins": 0, "losses": 0, "last_active": None,
+                "component": comps[arm].get(name, -1),
+                "sex": info.get("sex", "unknown"),
+                "entry_level": info.get("entry_level", "pro"),
+                "weight_class_kg": info.get("weight_class_kg", ""),
+            }
+        return pools[arm][name]
 
-    for m in matches:
-        if m["include_in_rating"] != "yes":
-            continue
+    for m in pool:
         a = entry(m["arm"], m["athlete_a"])
         b = entry(m["arm"], m["athlete_b"])
         delta = match_delta(a["rating"], b["rating"], m["score_a"],
@@ -166,4 +253,13 @@ def compute_ratings(matches):
         for e in pools[arm].values():
             e["provisional"] = e["matches"] < PROVISIONAL_MATCHES
             e["main_component"] = e["component"] == 0
+            e["rank_score"] = rank_score(e["rating"], e["matches"])
     return pools
+
+
+def compute_class_ratings(matches, athletes=None):
+    """Men's per-class pools: {arm: {class: {athlete: stats}}}."""
+    by_class = {cls: compute_ratings(matches, athletes, "male", cls)
+                for cls in WEIGHT_CLASSES}
+    return {arm: {cls: by_class[cls][arm] for cls in WEIGHT_CLASSES}
+            for arm in ("Right", "Left")}

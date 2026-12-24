@@ -21,6 +21,7 @@ Columns:
 | `dead_rounds` | rounds recorded past the clinch / not pulled |
 | `withdrawal` | `yes` if injury/DNF shortened the match |
 | `include_in_rating` | `no` only with a reason in `notes` (e.g. declared winner lost the rounds) |
+| `weight_class_kg` | `70`, `77`, `85`, `95`, `105`, `115`, `115+`, or `open` — only where the source states the class; blank = unknown. Never guess from athlete size |
 | `source_url` | required — a page documenting date, arm, and score |
 | `notes` | anything a reviewer needs: name as listed, assumptions, uncertainty |
 
@@ -32,6 +33,17 @@ Rules of thumb:
 - If a merge of two names is uncertain, don't merge — note it in the PR.
 - Record the score as published, even 6–0; the engine discounts dead
   rounds itself.
+- **New athlete?** Add a row to `data/athletes.csv` too
+  (`athlete,sex,entry_level,weight_class_kg,notes`): sex
+  `male`/`female`/`unknown` (don't guess — `unknown` is treated as male
+  for ranking and flagged), entry_level `pro`/`national`/`state`
+  (entry ratings 800/650/500; use national/state for lower-level
+  pullers so they don't enter at pro numbers), typical class or blank.
+  CI fails if a match athlete has no athletes.csv row.
+- **Women's matches are welcome** and keep accumulating in the
+  database even though women's rankings aren't displayed yet
+  (`SHOW_WOMEN` in `scripts/build.py`); add them exactly like men's,
+  with sex `female` in athletes.csv.
 
 Run locally before pushing:
 

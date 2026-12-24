@@ -22,3 +22,8 @@ footer { opacity: .7; font-size: .9em; margin-top: 2rem; }
 @media (max-width: 560px) {
   th:nth-child(4), td:nth-child(4), th:nth-child(7), td:nth-child(7) { display: none; }
 }
+.subtabs { display: flex; flex-wrap: wrap; margin: .25rem 0 .5rem; }
+.subtabs button { border-radius: 0; margin-left: -1px; padding: .35rem .8rem; }
+.subtabs button:first-child { border-radius: .5rem 0 0 .5rem; margin-left: 0; }
+.subtabs button:last-child { border-radius: 0 .5rem .5rem 0; }
+#coverage { opacity: .75; font-size: .92em; margin: .25rem 0 .75rem; }

@@ -13,6 +13,10 @@
 </header>
 
 <div class="controls">
+  <div class="toggle" id="sex-toggle" role="tablist" aria-label="Pool" hidden>
+    <button id="btn-men" class="active">Men</button>
+    <button id="btn-women">Women</button>
+  </div>
   <div class="toggle" role="tablist" aria-label="Arm">
     <button id="btn-right" class="active">Right arm</button>
     <button id="btn-left">Left arm</button>
@@ -20,6 +24,18 @@
   <input id="search" type="search" placeholder="Filter athletes…" aria-label="Filter athletes">
   <label class="check"><input type="checkbox" id="hide-provisional"> Hide provisional (&lt;10 matches)</label>
 </div>
+
+<div class="toggle subtabs" id="class-tabs" role="tablist" aria-label="Weight class">
+  <button data-board="open" class="active">Open</button>
+  <button data-board="70">70 kg</button>
+  <button data-board="77">77 kg</button>
+  <button data-board="85">85 kg</button>
+  <button data-board="95">95 kg</button>
+  <button data-board="105">105 kg</button>
+  <button data-board="115">115 kg</button>
+  <button data-board="115+">115+ kg</button>
+</div>
+<p id="coverage"></p>
 
 <table>
   <thead>
@@ -32,41 +48,56 @@
 
 <section class="method">
   <h2>How this rating works</h2>
-  <p>Right and left arms are rated as separate pools; everyone starts at 1500.
-  Each supermatch moves ratings by <code>K × (round share − expected share)</code>,
-  where the expected share is the classic Elo expectation read as a per-round
-  win probability. A 3–0 steamroll therefore gains more than a 3–2 squeaker,
-  and a heavy favourite who barely wins 3–2 can lose points.</p>
+  <p>Right and left arms are rated as separate pools. Pros enter at
+  <strong>800</strong> (future national-level entrants at 650, state-level
+  at 500, so lower-level pullers don't start at pro numbers — though a
+  disconnected pool still needs bridge matches against rated pullers to
+  anchor it). Each supermatch moves ratings by
+  <code>K × (round share − expected share)</code>, where the expected share
+  is the classic Elo expectation read as a per-round win probability.
+  A 3–0 steamroll therefore gains more than a 3–2 squeaker, and a heavy
+  favourite who barely wins 3–2 can lose points.</p>
   <p><strong>Dead rounds count for nothing.</strong> The winner's rounds are capped
   at the clinch threshold (3 in a best-of-5, 4 in a best-of-7), so 6–0 rates
   exactly like 4–0. In over-clinch scores such as 5–1 or 6–1 the loser's rounds
   are weighted 0.25, since some may have been given away after the match was
   decided. Withdrawal-shortened matches count at 0.6 weight. New pullers move
-  faster (K = 64, then 48, then 32) until their rating settles; athletes with
-  fewer than 10 rated matches are flagged <em>provisional</em>.</p>
+  faster (K = 96, then 72, then 48) until their rating settles; athletes with
+  fewer than 10 rated matches are flagged <em>provisional</em> and the ranking
+  order docks them up to 50 points (a conservative, Glicko-lite rank score)
+  so a thin record can't outrank proven pullers — the Rating column itself
+  is undocked.</p>
+  <p><strong>Weight-class tabs</strong> rate only matches whose class is
+  documented in a source and tagged in the database; untagged matches
+  count toward the Open list only. Class coverage is still thin, and each
+  tab says how many tagged matches sit behind it.</p>
+  <p><strong>Women's matches are being accumulated</strong> in the database
+  but are not ranked yet: with almost no cross-gender matches they form
+  their own pool, and it is still too small to rank credibly. The ratings
+  are computed and ready to switch on once coverage deepens.</p>
   <h2>Limitations — read before arguing</h2>
   <ul>
     <li><strong>Components:</strong> ratings are only comparable among athletes
     connected by a chain of matches. Athletes outside the main component
-    (flagged <em>separate pool</em> — this includes most of the women's field,
-    who rarely face the men's pool) are listed after the main ranking without
+    (flagged <em>separate pool</em>) are listed after the main ranking without
     a rank; their numbers are not comparable to it.</li>
-    <li><strong>Weight classes are ignored</strong> in v1: this is an open,
-    pound-for-pound-blind rating, so lighter pullers are systematically
-    underrated.</li>
+    <li><strong>Open list is weight-blind:</strong> the master ranking mixes
+    weight classes, so lighter pullers are systematically underrated there.
+    The class tabs fix that only as far as documented class tags reach.</li>
     <li><strong>Coverage</strong> is East vs West, King of the Table, and part of
     WAL (2018–2019). Tournament results, Armfight/Vendetta, Top 8, and older
     eras are not in yet, so early-career strength is missing and ratings
     describe form within this dataset, not all-time greatness.</li>
-    <li><strong>Inactivity</strong> does not decay a rating in v1; check
+    <li><strong>Inactivity</strong> does not decay a rating; check
     “last active” before treating a number as current form.</li>
     <li>Styles make fights: a single number cannot capture hook-vs-toproll
     matchup effects.</li>
   </ul>
 </section>
 
-<footer><p>Data: <code>data/matches.csv</code> in the project repo — every match
-carries its source. Corrections welcome via pull request or issue.</p></footer>
+<footer><p>Data: <code>data/matches.csv</code> and <code>data/athletes.csv</code>
+in the project repo — every match carries its source. Corrections welcome
+via pull request or issue.</p></footer>
 <script src="app.js"></script>
 </body>
 </html>
