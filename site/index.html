@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armwrestling Elo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Armwrestling Elo</h1>
+  <p id="meta">Loading…</p>
+</header>
+
+<div class="controls">
+  <div class="toggle" role="tablist" aria-label="Arm">
+    <button id="btn-right" class="active">Right arm</button>
+    <button id="btn-left">Left arm</button>
+  </div>
+  <input id="search" type="search" placeholder="Filter athletes…" aria-label="Filter athletes">
+  <label class="check"><input type="checkbox" id="hide-provisional"> Hide provisional (&lt;10 matches)</label>
+</div>
+
+<table>
+  <thead>
+    <tr><th>#</th><th>Athlete</th><th>Rating</th><th>Peak</th><th>Matches</th>
+        <th>W–L</th><th>Last active</th><th>Flags</th></tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+<p id="empty" hidden>No athletes match the filter.</p>
+
+<section class="method">
+  <h2>How this rating works</h2>
+  <p>Right and left arms are rated as separate pools; everyone starts at 1500.
+  Each supermatch moves ratings by <code>K × (round share − expected share)</code>,
+  where the expected share is the classic Elo expectation read as a per-round
+  win probability. A 3–0 steamroll therefore gains more than a 3–2 squeaker,
+  and a heavy favourite who barely wins 3–2 can lose points.</p>
+  <p><strong>Dead rounds count for nothing.</strong> The winner's rounds are capped
+  at the clinch threshold (3 in a best-of-5, 4 in a best-of-7), so 6–0 rates
+  exactly like 4–0. In over-clinch scores such as 5–1 or 6–1 the loser's rounds
+  are weighted 0.25, since some may have been given away after the match was
+  decided. Withdrawal-shortened matches count at 0.6 weight. New pullers move
+  faster (K = 64, then 48, then 32) until their rating settles; athletes with
+  fewer than 10 rated matches are flagged <em>provisional</em>.</p>
+  <h2>Limitations — read before arguing</h2>
+  <ul>
+    <li><strong>Components:</strong> ratings are only comparable among athletes
+    connected by a chain of matches. Athletes outside the main component
+    (flagged <em>separate pool</em> — this includes most of the women's field,
+    who rarely face the men's pool) are listed after the main ranking without
+    a rank; their numbers are not comparable to it.</li>
+    <li><strong>Weight classes are ignored</strong> in v1: this is an open,
+    pound-for-pound-blind rating, so lighter pullers are systematically
+    underrated.</li>
+    <li><strong>Coverage</strong> is East vs West, King of the Table, and part of
+    WAL (2018–2019). Tournament results, Armfight/Vendetta, Top 8, and older
+    eras are not in yet, so early-career strength is missing and ratings
+    describe form within this dataset, not all-time greatness.</li>
+    <li><strong>Inactivity</strong> does not decay a rating in v1; check
+    “last active” before treating a number as current form.</li>
+    <li>Styles make fights: a single number cannot capture hook-vs-toproll
+    matchup effects.</li>
+  </ul>
+</section>
+
+<footer><p>Data: <code>data/matches.csv</code> in the project repo — every match
+carries its source. Corrections welcome via pull request or issue.</p></footer>
+<script src="app.js"></script>
+</body>
+</html>
