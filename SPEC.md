@@ -12,7 +12,8 @@ user data, no secrets in repo.
   blank = unknown, tagged only where documented), source_url, notes.
   data/aliases.csv maps name variants to canonical names.
   data/athletes.csv has one row per athlete: sex (male/female/unknown),
-  entry_level (pro/national/state), typical weight_class_kg, notes.
+  entry_level (pro/national/state), notes. Weight class is a
+  match-level field only; athletes have no fixed class.
   Every match athlete must have an athletes.csv row.
 - Ratings: separate pools per sex and arm, plus men's per-class pools
   from class-tagged matches only. Entry rating by level (pro 800,
