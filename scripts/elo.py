@@ -36,7 +36,8 @@ from collections import defaultdict
 START = 800.0
 ENTRY_RATINGS = {"pro": 800.0, "national": 650.0, "state": 500.0}
 WEIGHT_CLASSES = ["70", "77", "85", "95", "105", "115", "115+"]
-VALID_CLASS_TAGS = set(WEIGHT_CLASSES) | {"open", ""}
+# 60/80: women's classes; 80/100 also early-EvW men's limits (pre-85/105).
+VALID_CLASS_TAGS = set(WEIGHT_CLASSES) | {"60", "80", "100", "open", ""}
 CLINCH = {"best_of_3": 2, "best_of_5": 3, "best_of_7": 4, "best_of_9": 5}
 LOSER_DEAD_WEIGHT = 0.25
 WITHDRAWAL_WEIGHT = 0.6
@@ -106,7 +107,7 @@ def canonical(name, aliases):
 
 
 def load_athletes(path):
-    """Return {canonical_name: {sex, entry_level, weight_class_kg, notes}}."""
+    """Return {canonical_name: {sex, entry_level, notes}}."""
     athletes = {}
     if path and os.path.exists(path):
         with open(path, newline="", encoding="utf-8") as f:
@@ -114,7 +115,6 @@ def load_athletes(path):
                 athletes[row["athlete"].strip()] = {
                     "sex": row["sex"].strip(),
                     "entry_level": row["entry_level"].strip(),
-                    "weight_class_kg": (row.get("weight_class_kg") or "").strip(),
                     "notes": (row.get("notes") or "").strip(),
                 }
     return athletes
@@ -228,7 +228,6 @@ def compute_ratings(matches, athletes=None, sex="male", weight_class=None):
                 "component": comps[arm].get(name, -1),
                 "sex": info.get("sex", "unknown"),
                 "entry_level": info.get("entry_level", "pro"),
-                "weight_class_kg": info.get("weight_class_kg", ""),
             }
         return pools[arm][name]
 

@@ -12,8 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRED = ["match_id", "date", "promotion", "event", "arm", "athlete_a",
             "athlete_b", "winner", "score_a", "score_b", "format",
             "dead_rounds", "withdrawal", "include_in_rating",
-            "weight_class_kg", "source_url", "notes"]
-ATHLETE_REQUIRED = ["athlete", "sex", "entry_level", "weight_class_kg",
+            "weight_class_kg", "weight_class_source", "source_url", "notes"]
+ATHLETE_REQUIRED = ["athlete", "sex", "entry_level",
                     "notes"]
 SEXES = ("male", "female", "unknown")
 
@@ -42,9 +42,6 @@ def _validate_athletes(athletes_path, alias_names):
         if r["entry_level"] not in ENTRY_RATINGS:
             errors.append(f"{where}: entry_level must be one of "
                           f"{tuple(ENTRY_RATINGS)}")
-        if (r.get("weight_class_kg") or "").strip() not in VALID_CLASS_TAGS:
-            errors.append(f"{where}: bad weight_class_kg "
-                          f"{r.get('weight_class_kg')!r}")
     return errors, names
 
 

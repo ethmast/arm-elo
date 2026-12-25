@@ -9,7 +9,7 @@ corrections to. Iteration 2.
 ```
 data/matches.csv     the database — one row per supermatch, each with a source
 data/aliases.csv     name variants -> canonical athlete name
-data/athletes.csv    one row per athlete: sex, entry level, typical class
+data/athletes.csv    one row per athlete: sex, entry level
 scripts/elo.py       rating engine (Python 3 stdlib only)
 scripts/validate.py  schema/consistency checks for the CSVs
 scripts/build.py     validate + compute ratings -> site/data.json
@@ -59,10 +59,13 @@ python3 -m http.server -d site 8000   # then open http://localhost:8000
 - **Weight classes**: men's EvW classes 70/77/85/95/105/115/115+ kg.
   A match's `weight_class_kg` is tagged only where a source states the
   class (blank = unknown, `open` = documented open-weight). Class
-  ratings use only tagged matches, so coverage is thin (25 tagged
-  matches at iteration 2, mostly EvW 27–28) and each site tab says how
-  many matches sit behind it. `athletes.csv` `weight_class_kg` is
-  typical-class metadata only; it does not feed class ratings.
+  ratings use only tagged matches. Coverage: 412 of 491 matches tagged
+  (all 374 East vs West, 36 King of the Table, 2 WAL open) from the
+  official EvW results archive and card listings, with the class source
+  in `weight_class_source`; most KotT 6–10/13 and WAL supermatches were
+  catchweight with no documented class and stay blank. Each site tab
+  says how many matches sit behind it. Weight class lives on the match, never
+  on the athlete — pullers move between classes.
 - **Women**: 41 athletes / 48 matches are in the database and keep
   accumulating, and their ratings compute — but `SHOW_WOMEN = False`
   in `scripts/build.py` excludes them from `site/data.json` entirely

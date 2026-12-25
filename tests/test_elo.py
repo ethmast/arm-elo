@@ -13,7 +13,7 @@ from validate import validate  # noqa: E402
 HEADER = ["match_id", "date", "promotion", "event", "arm",
           "athlete_a", "athlete_b", "winner", "score_a", "score_b",
           "format", "dead_rounds", "withdrawal", "include_in_rating",
-          "weight_class_kg", "source_url", "notes"]
+          "weight_class_kg", "weight_class_source", "source_url", "notes"]
 
 
 def m(a, b, sa, sb, arm="Right", cls="", mid=None):
@@ -26,7 +26,7 @@ def m(a, b, sa, sb, arm="Right", cls="", mid=None):
 
 
 def athlete(sex="male", level="pro", cls=""):
-    return {"sex": sex, "entry_level": level, "weight_class_kg": cls,
+    return {"sex": sex, "entry_level": level,
             "notes": ""}
 
 
@@ -183,12 +183,11 @@ class TestAliasesAndValidation(unittest.TestCase):
                 "https://example.com", ""]
         missing = good.copy()
         missing[0], missing[5], missing[7] = "x-2", "Ghost", "Ghost"
-        aheader = ["athlete", "sex", "entry_level", "weight_class_kg",
-                   "notes"]
-        arows = [["A", "male", "pro", "95", ""],
-                 ["B", "woman", "pro", "", ""],          # bad sex
-                 ["A", "male", "pro", "", ""],           # duplicate
-                 ["C", "female", "regional", "90", ""]]  # bad level + class
+        aheader = ["athlete", "sex", "entry_level", "notes"]
+        arows = [["A", "male", "pro", ""],
+                 ["B", "woman", "pro", ""],          # bad sex
+                 ["A", "male", "pro", ""],           # duplicate
+                 ["C", "female", "regional", ""]]    # bad level
         with tempfile.TemporaryDirectory() as d:
             mp = self._write(d, "matches.csv", HEADER, [good, missing])
             ap = self._write(d, "athletes.csv", aheader, arows)
@@ -197,7 +196,6 @@ class TestAliasesAndValidation(unittest.TestCase):
         self.assertIn("sex must be", joined)
         self.assertIn("duplicate athlete", joined)
         self.assertIn("entry_level must be", joined)
-        self.assertIn("bad weight_class_kg", joined)
         self.assertIn("has no athletes.csv row", joined)
 
 
